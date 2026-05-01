@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useSignalTick } from "@/hooks/use-signal-tick";
 import { useDemoMode } from "@/hooks/use-demo-mode";
 import { BADGE_STYLES, type Badge } from "@/lib/scoring";
+import { getMyProfile } from "@/lib/anon-auth";
 
 export const Route = createFileRoute("/feed")({
   head: () => ({
@@ -32,6 +33,32 @@ function FeedPage() {
   const [filter, setFilter] = useState<Filter>("ALL");
   const [status, setStatus] = useState<StatusFilter>("ALL");
   const [search, setSearch] = useState("");
+
+  // Identify the current user so each card can decide whether its
+  // trade levels (entry / target / stop / R:R) render as real numbers
+  // or as locked placeholders. Two inputs:
+  //   - myProfile.id     → flag the author's own signals (always visible
+  //                         to the trader who wrote them)
+  //   - myPurchases set  → flag signals this wallet already bought
+  // Everyone else sees "•••" in those cells, clicks the card, lands on
+  // /signals where the buy flow lives.
+  const { data: myProfile } = useQuery({
+    queryKey: ["my-profile-id"],
+    queryFn: () => getMyProfile(),
+    staleTime: 60_000,
+  });
+  const { data: myPurchases } = useQuery({
+    queryKey: ["my-purchases", myProfile?.id],
+    enabled: !!myProfile?.id,
+    queryFn: async () => {
+      if (!myProfile) return new Set<string>();
+      const { data } = await supabase
+        .from("signal_purchases")
+        .select("signal_id")
+        .eq("buyer_id", myProfile.id);
+      return new Set((data ?? []).map((p) => p.signal_id));
+    },
+  });
 
   const { data: signals, isLoading } = useQuery({
     queryKey: ["signals", "feed"],
@@ -110,7 +137,12 @@ function FeedPage() {
       ) : (
         <div className="grid gap-px bg-border md:grid-cols-2 xl:grid-cols-3">
           {filtered.map((s) => (
-            <SignalCard key={s.id} s={s} />
+            <SignalCard
+              key={s.id}
+              s={s}
+              owned={myPurchases?.has(s.id) ?? false}
+              isAuthor={!!myProfile?.id && s.author_id === myProfile.id}
+            />
           ))}
         </div>
       )}
@@ -118,7 +150,20 @@ function FeedPage() {
   );
 }
 
-function SignalCard({ s }: { s: any }) {
+function SignalCard({
+  s,
+  owned,
+  isAuthor,
+}: {
+  s: any;
+  owned: boolean;
+  isAuthor: boolean;
+}) {
+  // Trade levels are visible only to the signal's author (who wrote
+  // them) or to a buyer who has already purchased. Everyone else sees
+  // a locked placeholder so this public feed stops leaking the exact
+  // prices behind the paywall.
+  const canView = owned || isAuthor;
   const dirColor =
     s.direction === "LONG"
       ? "text-bull border-bull/40 bg-bull/5"
@@ -165,13 +210,26 @@ function SignalCard({ s }: { s: any }) {
       </p>
 
       <div className="mb-3 grid grid-cols-3 gap-px bg-border">
-        <Stat label="entry" value={s.entry_price ? `$${s.entry_price}` : "—"} />
-        <Stat label="target" value={s.target_price ? `$${s.target_price}` : "—"} />
-        <Stat label="stop" value={s.stop_loss ? `$${s.stop_loss}` : "—"} />
+        {canView ? (
+          <>
+            <Stat label="entry" value={s.entry_price ? `$${s.entry_price}` : "—"} />
+            <Stat label="target" value={s.target_price ? `$${s.target_price}` : "—"} />
+            <Stat label="stop" value={s.stop_loss ? `$${s.stop_loss}` : "—"} />
+          </>
+        ) : (
+          <>
+            <Stat label="entry" value={<LockedValue />} />
+            <Stat label="target" value={<LockedValue />} />
+            <Stat label="stop" value={<LockedValue />} />
+          </>
+        )}
       </div>
 
       <div className="mb-3 grid grid-cols-3 gap-px bg-border">
         <Stat label="live PnL" value={`${pnl >= 0 ? "+" : ""}${pnlPct}%`} accent={pnlColor} />
+        {/* R:R is a ratio, not a price — publishing it doesn't leak the
+             author's actual levels, so it stays visible to every visitor
+             for at-a-glance risk/reward filtering. */}
         <Stat label="R:R" value={s.risk_reward_ratio ? `${Number(s.risk_reward_ratio).toFixed(2)}` : "—"} />
         <Stat label="stake" value={`${fmtVmt(s.stake_amount ?? 0)} VMT`} />
       </div>
@@ -255,7 +313,15 @@ function Pill({ icon: Icon, color, children }: { icon: any; color: "bull" | "bea
   );
 }
 
-function Stat({ label, value, accent }: { label: string; value: string; accent?: string }) {
+function Stat({
+  label,
+  value,
+  accent,
+}: {
+  label: string;
+  value: React.ReactNode;
+  accent?: string;
+}) {
   return (
     <div className="bg-background px-2 py-1.5">
       <div className="font-mono text-[9px] uppercase tracking-widest text-muted-foreground">
@@ -263,6 +329,22 @@ function Stat({ label, value, accent }: { label: string; value: string; accent?:
       </div>
       <div className={`font-mono text-xs font-semibold ${accent ?? "text-foreground"}`}>{value}</div>
     </div>
+  );
+}
+
+/**
+ * Feed-scoped locked placeholder used inside trade-level Stat cells.
+ * Renders a small lock icon + ••• in a muted tone so the cell keeps
+ * the same height as a normal data cell (uniform grid across owned /
+ * unowned cards). Clicking anywhere on the card navigates to /signals
+ * where the buy flow lives — no dedicated unlock CTA needed here.
+ */
+function LockedValue() {
+  return (
+    <span className="inline-flex items-center gap-1 text-muted-foreground/50">
+      <Lock className="h-3 w-3" />
+      <span className="tracking-[0.3em]">•••</span>
+    </span>
   );
 }
 

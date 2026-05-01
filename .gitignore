@@ -46,6 +46,18 @@ contracts/coverage.json
 supabase/.branches/
 supabase/.temp/
 
+# ─────────── Promo / marketing (kept local, never in repo) ───────────
+# Everything here is generated/authored for social posts and demos —
+# not product code. Keep these out of the public repo so the GitHub
+# tree stays scoped to shippable code. If you ever want the promo
+# html to live at the deployed URL (e.g. void-market.app/promo-video.html)
+# so you can link it in tweets, remove the `public/promo-video.html`
+# line below and re-commit.
+x-promo-kit.txt
+demo-narasi.txt
+public/promo-video.html
+render-promo/
+
 # ─────────── Bun (legacy — kept here so existing clones don't accidentally re-add) ───────────
 bun.lockb
 bunfig.toml

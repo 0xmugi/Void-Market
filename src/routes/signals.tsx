@@ -913,47 +913,74 @@ function SignalRow({
            instead of as one undifferentiated wall. Targets are bull-green,
            stops bear-red, R:R neon — the colors map to the trade math at
            a glance without reading labels. */}
+      {/* Trade levels are gated behind `showFull` so non-buyers can't
+           read the actual entry / target / stop / R:R. When locked we
+           still render the same 4-cell grid (label preserved) but with
+           a muted "•••" placeholder — this keeps card heights uniform
+           across owned and non-owned cards, and keeps the section label
+           meaningful as a teaser of what's behind the paywall. The big
+           Lock panel rendered below ("thesis · levels · timing ·
+           invalidation") explains the unlock mechanic so we don't
+           duplicate that cue in every cell. */}
       <SectionLabel>trade levels</SectionLabel>
       <div className="mb-4 grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
-        <Stat
-          label="entry"
-          value={(() => {
-            const lo = Number(s.entry_min);
-            const hi = Number(s.entry_max);
-            const mid = Number(s.entry_price);
-            if (
-              lo > 0 &&
-              hi > 0 &&
-              Math.abs(hi - lo) / Math.max(lo, hi) > 0.001
-            )
-              return `$${lo.toLocaleString(undefined, { maximumFractionDigits: 2 })} – $${hi.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
-            if (mid > 0)
-              return `$${mid.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
-            return "—";
-          })()}
-        />
-        <Stat
-          label="target"
-          value={
-            s.target_price
-              ? `$${Number(s.target_price).toLocaleString(undefined, { maximumFractionDigits: 2 })}`
-              : "—"
-          }
-          accent="bull"
-        />
-        <Stat
-          label="stop"
-          value={
-            s.stop_loss
-              ? `$${Number(s.stop_loss).toLocaleString(undefined, { maximumFractionDigits: 2 })}`
-              : "—"
-          }
-          accent="bear"
-        />
+        {showFull ? (
+          <>
+            <Stat
+              label="entry"
+              value={(() => {
+                const lo = Number(s.entry_min);
+                const hi = Number(s.entry_max);
+                const mid = Number(s.entry_price);
+                if (
+                  lo > 0 &&
+                  hi > 0 &&
+                  Math.abs(hi - lo) / Math.max(lo, hi) > 0.001
+                )
+                  return `$${lo.toLocaleString(undefined, { maximumFractionDigits: 2 })} – $${hi.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+                if (mid > 0)
+                  return `$${mid.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+                return "—";
+              })()}
+            />
+            <Stat
+              label="target"
+              value={
+                s.target_price
+                  ? `$${Number(s.target_price).toLocaleString(undefined, { maximumFractionDigits: 2 })}`
+                  : "—"
+              }
+              accent="bull"
+            />
+            <Stat
+              label="stop"
+              value={
+                s.stop_loss
+                  ? `$${Number(s.stop_loss).toLocaleString(undefined, { maximumFractionDigits: 2 })}`
+                  : "—"
+              }
+              accent="bear"
+            />
+          </>
+        ) : (
+          <>
+            <Stat label="entry" value={<LockedValue />} />
+            <Stat label="target" value={<LockedValue />} />
+            <Stat label="stop" value={<LockedValue />} />
+          </>
+        )}
+        {/* R:R stays visible for every visitor — it's a ratio, not a
+             price level, so publishing it doesn't reveal the author's
+             actual entry/target/stop. Keeping it public lets buyers
+             filter/skim by risk-reward even before they commit to a
+             purchase, which is the kind of signal-evaluation teaser
+             we want the feed to encourage. */}
         <Stat
           label="R:R"
           value={
-            s.risk_reward_ratio ? Number(s.risk_reward_ratio).toFixed(2) : "—"
+            s.risk_reward_ratio
+              ? Number(s.risk_reward_ratio).toFixed(2)
+              : "—"
           }
           accent
         />
@@ -1515,6 +1542,23 @@ function formatPayload(text: string): React.ReactNode[] {
  *   "amber"         → amber      (limit-order match, decrypt button)
  *   default         → foreground (entry, neutral data)
  */
+/**
+ * Placeholder rendered inside the trade-levels grid cells for non-buyers.
+ * Three dots in a muted tone keep the cell visually present (so every
+ * card on the page shares the same height — see the uniform-grid rule
+ * in the SignalRow comments) while making it unmistakable that the
+ * number is deliberately hidden pending purchase. Not an icon because
+ * the adjacent Locked Details panel already has the lock icon cue.
+ */
+function LockedValue() {
+  return (
+    <span className="inline-flex items-center gap-1 text-muted-foreground/50">
+      <Lock className="h-3 w-3" />
+      <span className="tracking-[0.3em]">•••</span>
+    </span>
+  );
+}
+
 function Stat({
   label,
   value,
