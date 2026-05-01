@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX IF NOT EXISTS uq_trader_verifications_trader_source ON public.trader_verifications (trader_id, source);

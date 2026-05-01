@@ -1,0 +1,7 @@
+project_id = "fjzasqadmhimpnsrskkz"
+
+# NOTE: this section only applies to the local supabase-cli emulator
+# (`supabase start`). For the hosted project you MUST also toggle:
+#   Dashboard → Authentication → Providers → Anonymous → Enable
+[auth]
+enable_anonymous_sign_ins = true

@@ -1,0 +1,68 @@
+# ─────────── Logs ───────────
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ─────────── Dependencies ───────────
+node_modules
+
+# ─────────── Build output ───────────
+dist
+dist-ssr
+.output
+.vinxi
+.tanstack/**
+.nitro
+.cache
+*.local
+
+# ─────────── Env / secrets (NEVER commit these) ───────────
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+contracts/.env
+*.pem
+*.key
+*.keystore
+
+# ─────────── Hardhat / contracts build artifacts ───────────
+contracts/cache/
+contracts/artifacts/
+contracts/typechain-types/
+contracts/coverage/
+contracts/coverage.json
+
+# ─────────── Vercel ───────────
+.vercel
+.vercel/
+
+# ─────────── Supabase local ───────────
+supabase/.branches/
+supabase/.temp/
+
+# ─────────── Bun (legacy — kept here so existing clones don't accidentally re-add) ───────────
+bun.lockb
+bunfig.toml
+
+# ─────────── TypeScript ───────────
+*.tsbuildinfo
+
+# ─────────── Editor / IDE / OS ───────────
+.vscode/*
+!.vscode/extensions.json
+.idea
+.windsurf/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

@@ -1,0 +1,25 @@
+{
+  "name": "void-market-contracts",
+  "version": "1.0.0",
+  "description": "Confidential signal escrow contracts for VOID MARKET, built on iExec Nox.",
+  "private": true,
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "deploy:arb-sepolia": "hardhat run scripts/deploy.ts --network arbitrumSepolia",
+    "verify:arb-sepolia": "hardhat verify --network arbitrumSepolia"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@nomicfoundation/hardhat-verify": "^2.0.0",
+    "@types/node": "^22.0.0",
+    "dotenv": "^16.4.0",
+    "hardhat": "^2.22.0",
+    "ts-node": "^10.9.0",
+    "typescript": "^5.4.0"
+  },
+  "dependencies": {
+    "@iexec-nox/nox-protocol-contracts": "latest",
+    "@openzeppelin/contracts": "^5.0.0"
+  }
+}
